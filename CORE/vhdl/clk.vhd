@@ -1,9 +1,18 @@
 -------------------------------------------------------------------------------------------------------------
--- MiSTer2MEGA65 Framework  
+-- MiSTer2MEGA65 Framework
 --
 -- Clock Generator using the Xilinx specific MMCME2_ADV:
 --
---   @TODO YOURCORE expects 54 MHz
+--   Terra Force (Nichibutsu / Arcade-ArmedF) expects 72 MHz, matching the MiSTer PLL (rtl/pll/pll_0002.v)
+--   outclk_0 = 72 MHz clk_sys. outclk_1 (72 MHz, -3819 ps) is the SDRAM clock and is not needed on MEGA65.
+--
+--   From 72 MHz the core derives via clock enables:
+--      68000 : 16 MHz phases (8 MHz CPU)   72 / 4.5 (alternating 4/5 counter, as in the MiSTer core)
+--      Pixel : 6 MHz                       72 / 12
+--      Z80 / YM3812 : 4 MHz                72 / 18
+--
+--   Fallback if fx68k does not meet timing at 72 MHz: set CLKOUT0_DIVIDE_F to 18.750 for 48 MHz
+--   (same VCO) and change CLKSYS in the core to 48 (68K /3, pixel /8, Z80/YM /12).
 --
 -- MiSTer2MEGA65 done by sy2002 and MJoergen in 2022 and licensed under GPL v3
 -------------------------------------------------------------------------------------------------------------
@@ -21,17 +30,13 @@ entity clk is
    port (
       sys_clk_i       : in  std_logic;   -- expects 100 MHz
 
-      main_clk_o      : out std_logic;   -- main's @TODO 54 MHz main clock
+      main_clk_o      : out std_logic;   -- main's 72 MHz main clock
       main_rst_o      : out std_logic    -- main's reset, synchronized
    );
 end entity clk;
 
 architecture rtl of clk is
 
-signal clkfb1             : std_logic;
-signal clkfb1_mmcm        : std_logic;
-signal clkfb2             : std_logic;
-signal clkfb2_mmcm        : std_logic;
 signal clkfb3             : std_logic;
 signal clkfb3_mmcm        : std_logic;
 signal main_clk_mmcm      : std_logic;
@@ -41,7 +46,7 @@ signal main_locked        : std_logic;
 begin
 
    -------------------------------------------------------------------------------------
-   -- Generate QNICE and HyperRAM clock
+   -- Generate main core clock
    -------------------------------------------------------------------------------------
 
    i_clk_main : MMCME2_ADV
@@ -53,10 +58,10 @@ begin
          CLKIN1_PERIOD        => 10.0,       -- INPUT @ 100 MHz
          REF_JITTER1          => 0.010,
          DIVCLK_DIVIDE        => 1,
-         CLKFBOUT_MULT_F      => 6.750,      -- 675 MHz
+         CLKFBOUT_MULT_F      => 9.000,      -- 900 MHz VCO
          CLKFBOUT_PHASE       => 0.000,
          CLKFBOUT_USE_FINE_PS => FALSE,
-         CLKOUT0_DIVIDE_F     => 12.500,     -- 54 MHz
+         CLKOUT0_DIVIDE_F     => 12.500,     -- 72 MHz (18.750 => 48 MHz)
          CLKOUT0_PHASE        => 0.000,
          CLKOUT0_DUTY_CYCLE   => 0.500,
          CLKOUT0_USE_FINE_PS  => FALSE
@@ -125,4 +130,3 @@ begin
       );
 
 end architecture rtl;
-

@@ -9,12 +9,58 @@
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 use IEEE.NUMERIC_STD.ALL;
+use IEEE.NUMERIC_STD_UNSIGNED.ALL;
 
 library work;
 use work.qnice_tools.all;
 use work.video_modes_pkg.all;
 
 package globals is
+
+
+--- menu items
+-- HDMI
+constant C_MENU_CRT_EMULATION : natural := 4;
+constant C_MENU_HDMI_16_9_50  : natural := 8;
+constant C_MENU_HDMI_16_9_60  : natural := 9;
+constant C_MENU_HDMI_4_3_50   : natural := 10;
+constant C_MENU_HDMI_5_4_50   : natural := 11;
+constant C_MENU_HDMI_640_60   : natural := 12;
+constant C_MENU_HDMI_720_5994 : natural := 13;
+constant C_MENU_SVGA_800_60   : natural := 14;
+
+-- VGA
+constant C_MENU_VGA_STD       : natural := 20;
+constant C_MENU_VGA_15KHZHSVS : natural := 24;
+constant C_MENU_VGA_15KHZCS   : natural := 25;
+
+-- Audio
+constant C_MENU_IMPROVE_AUDIO : natural := 31;
+
+-- Terra Force controls
+constant C_MENU_SECOND_FIRE   : natural := 35;
+constant C_MENU_POTPOL        : natural := 37;  -- P1 polarity
+
+-- Terra Force DSW1 (MRA bits 0-7)
+constant C_MENU_SW1_0         : natural := 43;
+constant C_MENU_SW1_1         : natural := 44;
+constant C_MENU_SW1_2         : natural := 45;
+constant C_MENU_SW1_3         : natural := 46;
+constant C_MENU_SW1_4         : natural := 47;
+constant C_MENU_SW1_5         : natural := 48;
+constant C_MENU_SW1_6         : natural := 49;
+constant C_MENU_SW1_7         : natural := 50;
+
+-- Terra Force DSW2 (MRA bits 8-15)
+constant C_MENU_SW2_0         : natural := 56;
+constant C_MENU_SW2_1         : natural := 57;
+constant C_MENU_SW2_2         : natural := 58;
+constant C_MENU_SW2_3         : natural := 59;
+constant C_MENU_SW2_4         : natural := 60;
+constant C_MENU_SW2_5         : natural := 61;
+constant C_MENU_SW2_6         : natural := 62;
+constant C_MENU_SW2_7         : natural := 63;
+
 
 ----------------------------------------------------------------------------------------------------------
 -- QNICE Firmware
@@ -41,7 +87,7 @@ constant QNICE_FIRMWARE           : string  := QNICE_FIRMWARE_M2M;
 ----------------------------------------------------------------------------------------------------------
 
 -- @TODO: Your core's clock speed
-constant CORE_CLK_SPEED       : natural := 54_000_000;   -- @TODO YOURCORE expects 54 MHz
+constant CORE_CLK_SPEED       : natural := 72_000_000;   -- Terra Force / ArmedF: MiSTer CLKSYS = 72 MHz
 
 -- System clock speed (crystal that is driving the FPGA) and QNICE clock speed
 -- !!! Do not touch !!!
@@ -56,8 +102,8 @@ constant QNICE_CLK_SPEED      : natural := 50_000_000;   -- a change here has de
 --    VGA_*   size of the core's target output post scandoubler
 --    If in doubt, use twice the values found in this link:
 --    https://mister-devel.github.io/MkDocs_MiSTer/advanced/nativeres/#arcade-core-default-native-resolutions
-constant VGA_DX               : natural := 720;
-constant VGA_DY               : natural := 576;
+constant VGA_DX               : natural := 640;   -- 2 x 320
+constant VGA_DY               : natural := 480;   -- 2 x 240
 
 --    FONT_*  size of one OSM character
 constant FONT_FILE            : string  := "../font/Anikki-16x16-m2m.rom";
@@ -94,12 +140,9 @@ constant C_DEV_DEMO_NOBUFFER  : std_logic_vector(15 downto 0) := x"AAAA";
 -- Otherwise make sure that you wire C_VD_DEVICE in the qnice_ramrom_devices process and that you
 -- have as many appropriately sized RAM buffers for disk images as you have drives
 type vd_buf_array is array(natural range <>) of std_logic_vector;
-constant C_VDNUM              : natural := 3;                                          -- amount of virtual drives; maximum is 15
-constant C_VD_DEVICE          : std_logic_vector(15 downto 0) := C_DEV_DEMO_VD;        -- device number of vdrives.vhd device
-constant C_VD_BUFFER          : vd_buf_array := (  C_DEV_DEMO_NOBUFFER,
-                                                   C_DEV_DEMO_NOBUFFER,
-                                                   C_DEV_DEMO_NOBUFFER,
-                                                   x"EEEE");                           -- Always finish the array using x"EEEE"
+constant C_VDNUM              : natural := 0;
+constant C_VD_DEVICE          : std_logic_vector(15 downto 0) := x"EEEE";
+constant C_VD_BUFFER          : vd_buf_array := (x"EEEE", x"EEEE");
 
 ----------------------------------------------------------------------------------------------------------
 -- System for handling simulated cartridges and ROM loaders
@@ -151,11 +194,54 @@ constant C_CRTROMS_MAN           : crtrom_buf_array := ( x"EEEE", x"EEEE",
 --               b) Don't forget to zero-terminate each of your substrings of C_CRTROMS_AUTO_NAMES by adding "& ENDSTR;"
 --               c) Don't forget to finish the C_CRTROMS_AUTO array with x"EEEE"
 
--- M2M framework constants
-constant C_CRTROMS_AUTO_NUM      : natural := 0;                                       -- Amount of automatically loadable ROMs and carts, maximum is 16
-constant C_CRTROMS_AUTO_NAMES    : string  := "" & ENDSTR;
-constant C_CRTROMS_AUTO          : crtrom_buf_array := ( x"EEEE", x"EEEE", x"EEEE", x"EEEE",
-                                                         x"EEEE");                     -- Always finish the array using x"EEEE"
+
+-- Automatically loaded Terra Force ROMs
+--
+-- Generated by the ROM installer from terraf.zip (68000 and sprite pairs interleaved, tile pairs concatenated).
+-- Each ROM is loaded into a dedicated QNICE device before the core starts (see mega65.vhd download map).
+
+constant C_DEV_TF_MAIN    : std_logic_vector(15 downto 0) := x"0100";   -- 8.6e/3.6h 7.4e/2.4h 6.3e/1.3h  384 KB
+constant C_DEV_TF_SOUND   : std_logic_vector(15 downto 0) := x"0101";   -- 11.17k                           64 KB
+constant C_DEV_TF_TEXT    : std_logic_vector(15 downto 0) := x"0102";   -- 9.11e                            32 KB
+constant C_DEV_TF_FG      : std_logic_vector(15 downto 0) := x"0103";   -- 5.15h + 4.13h                   128 KB
+constant C_DEV_TF_BG      : std_logic_vector(15 downto 0) := x"0104";   -- 15.8a + 14.6a                   128 KB
+constant C_DEV_TF_SPRITE  : std_logic_vector(15 downto 0) := x"0105";   -- 12.7d/13.9d                     128 KB
+constant C_DEV_TF_NB1414  : std_logic_vector(15 downto 0) := x"0106";   -- 10.11c                           16 KB
+
+constant MAIN_ROM   : string := "arcade/terraf/tf_main.rom"   & ENDSTR;
+constant SND_ROM    : string := "arcade/terraf/tf_sound.rom"  & ENDSTR;
+constant TEXT_ROM   : string := "arcade/terraf/tf_text.rom"   & ENDSTR;
+constant FG_ROM     : string := "arcade/terraf/tf_fg.rom"     & ENDSTR;
+constant BG_ROM     : string := "arcade/terraf/tf_bg.rom"     & ENDSTR;
+constant SPR_ROM    : string := "arcade/terraf/tf_sprite.rom" & ENDSTR;
+constant NB1414_ROM : string := "arcade/terraf/tf_nb1414.rom" & ENDSTR;
+
+constant MAIN_ROM_START   : std_logic_vector(15 downto 0) := X"0000";
+constant SND_ROM_START    : std_logic_vector(15 downto 0) := MAIN_ROM_START + MAIN_ROM'length;
+constant TEXT_ROM_START   : std_logic_vector(15 downto 0) := SND_ROM_START  + SND_ROM'length;
+constant FG_ROM_START     : std_logic_vector(15 downto 0) := TEXT_ROM_START + TEXT_ROM'length;
+constant BG_ROM_START     : std_logic_vector(15 downto 0) := FG_ROM_START   + FG_ROM'length;
+constant SPR_ROM_START    : std_logic_vector(15 downto 0) := BG_ROM_START   + BG_ROM'length;
+constant NB1414_ROM_START : std_logic_vector(15 downto 0) := SPR_ROM_START  + SPR_ROM'length;
+
+constant C_CRTROMS_AUTO_NAMES : string := MAIN_ROM & SND_ROM & TEXT_ROM & FG_ROM &
+                                          BG_ROM & SPR_ROM & NB1414_ROM & ENDSTR;
+
+-- STEP 1 (video timing test): no ROMs are loaded, so missing files cannot go fatal.
+constant C_CRTROMS_AUTO_NUM : natural := 0;
+constant C_CRTROMS_AUTO     : crtrom_buf_array := ( x"EEEE", x"EEEE", x"EEEE", x"EEEE", x"EEEE" );
+
+-- STEP 2: replace the two lines above with these once the installer and BRAMs are in place
+-- constant C_CRTROMS_AUTO_NUM : natural := 7;
+-- constant C_CRTROMS_AUTO : crtrom_buf_array := (
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_MAIN,   C_CRTROMTYPE_MANDATORY, MAIN_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_SOUND,  C_CRTROMTYPE_MANDATORY, SND_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_TEXT,   C_CRTROMTYPE_MANDATORY, TEXT_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_FG,     C_CRTROMTYPE_MANDATORY, FG_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_BG,     C_CRTROMTYPE_MANDATORY, BG_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_SPRITE, C_CRTROMTYPE_MANDATORY, SPR_ROM_START,
+--     C_CRTROMTYPE_DEVICE, C_DEV_TF_NB1414, C_CRTROMTYPE_MANDATORY, NB1414_ROM_START,
+--     x"EEEE");
 
 ----------------------------------------------------------------------------------------------------------
 -- Audio filters
@@ -177,4 +263,3 @@ constant audio_att      : std_logic_vector( 4 downto 0) := "00000";
 constant audio_mix      : std_logic_vector( 1 downto 0) := "00"; -- 0 - no mix, 1 - 25%, 2 - 50%, 3 - 100% (mono)
 
 end package globals;
-

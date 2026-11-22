@@ -76,25 +76,21 @@ type WHS_RECORD_ARRAY_TYPE is array (0 to WHS_RECORDS - 1) of WHS_RECORD_TYPE;
 
 constant SCR_WELCOME : string :=
 
-   "Name of the Demo Core Version 1.0\n" &
-   "MiSTer port done by Demo Author in 2022\n\n" &
+   "Terra Force V0.0.1\n" &
+   "------------------\n" &
+   "\n" &
+   "MiSTer ArmedF core by Erin Olafson\n" &
+   "MEGA65 port by Muse 2026\n\n" &
 
    -- We are not insisting. But it would be nice if you gave us credit for MiSTer2MEGA65 by leaving these lines in
-   "Powered by MiSTer2MEGA65 Version [WIP],\n" &
-   "done by sy2002 and MJoergen in 2022\n" &
-
-   "\n\nEdit config.vhd to modify welcome screen.\n\n" &
-   "You can for example show the keyboard map.\n" &
-   "Look at this example for the Demo core:\n\n\n" &
-
-   "    Key                Demo core\n" &
-   "    " & CHR_LINE_10 & CHR_LINE_10 & CHR_LINE_10 & CHR_LINE_1 & CHR_LINE_1 & "\n" &
-   "    Left Cursor        Paddle left\n" &
-   "    Right Cursor       Paddle right\n" &
-   "    Space              Start game\n" &
-   "    Help               Options menu\n\n\n" &
-
-   "\n\n    Press Space to continue.\n\n\n";
+   "Powered by MiSTer2MEGA65\n"   &
+   "By sy2002 and MJoergen\n"     &
+   "\n\n"                                 &
+   "Credits  : Press '5' or '6'\n"        & 
+   "Start    : Press '1' or '2'\n"        &
+   "Pause    : Press 'CAPS-LOCK'\n"       &
+   "Controls : Joy - arrows & z+x\n"      &
+   "\n\n    Press Space to continue.\n"; 
 
 constant HELP_1 : string :=
 
@@ -188,8 +184,8 @@ constant SEL_CFG_FILE      : std_logic_vector(15 downto 0) := x"0101";
 
 -- START YOUR CONFIGURATION BELOW THIS LINE
 
-constant DIR_START         : string := "/m2m";
-constant CFG_FILE          : string := "/m2m/m2mcfg";
+constant DIR_START         : string := "/arcade/terraf";
+constant CFG_FILE          : string := "/arcade/terraf/tfcfg";
 
 --------------------------------------------------------------------------------------------------------------------
 -- General configuration settings: Reset, Pause, OSD behavior, Ascal, etc. (Selector 0x0110)
@@ -268,7 +264,7 @@ constant SEL_CORENAME      : std_logic_vector(15 downto 0) := x"0200";
 
 -- Currently this is only used in the debug console. Use the welcome screen and the
 -- help system to display the name and version of your core to the end user
-constant CORENAME          : string := "M2M DEMO CORE V1.0";
+constant CORENAME          : string := "TerraForce v0.0.1";
 
 --------------------------------------------------------------------------------------------------------------------
 -- "Help" menu / Options menu  (Selectors 0x0300 .. 0x0312): DO NOT TOUCH
@@ -320,128 +316,248 @@ constant OPTM_GTC          : natural := 17;                -- Amount of signific
 --------------------------------------------------------------------------------------------------------------------
 
 -- Strings with which %s will be replaced in case the menu item is of type OPTM_G_MOUNT_DRV
-constant OPTM_S_MOUNT      : string := "<Mount Drive>";     -- no disk image mounted, yet
-constant OPTM_S_CRTROM     : string := "<Load>";            -- no ROM loaded, yet
-constant OPTM_S_SAVING     : string := "<Saving>";          -- the internal write cache is dirty and not yet written back to the SD card
+--------------------------------------------------------------------------------------------------------------------
+-- Options Menu
+--------------------------------------------------------------------------------------------------------------------
+
+-- Strings with which %s will be replaced in case the menu item is of type OPTM_G_MOUNT_DRV
+constant OPTM_S_MOUNT      : string := "<Mount Drive>";
+constant OPTM_S_CRTROM     : string := "<Load>";
+constant OPTM_S_SAVING     : string := "<Saving>";
 
 -- Size of menu and menu items
--- CAUTION: 1. End each line (also the last one) with a \n and make sure empty lines / separator lines are only consisting of a "\n"
---             Do use a lower case \n. If you forget one of them or if you use upper case, you will run into undefined behavior.
---          2. Start each line that contains an actual menu item (multi- or single-select) with a Space character,
---             otherwise you will experience visual glitches.
-constant OPTM_SIZE         : natural := 35;  -- amount of items including empty lines:
-                                             -- needs to be equal to the number of lines in OPTM_ITEMS and amount of items in OPTM_GROUPS
-                                             -- IMPORTANT: If SAVE_SETTINGS is true and OPTM_SIZE changes: Make sure to re-generate and
-                                             -- and re-distribute the config file. You can make a new one using M2M/tools/make_config.sh
+constant OPTM_SIZE         : natural := 68;
 
--- Net size of the Options menu on the screen in characters (excluding the frame, which is hardcoded to two characters)
--- Without submenus: Use OPTM_SIZE as height, otherwise count how large the actually visible main menu is.
+-- Net size of the Options menu on the screen in characters
 constant OPTM_DX           : natural := 23;
-constant OPTM_DY           : natural := 24;
+constant OPTM_DY           : natural := 23;
 
 constant OPTM_ITEMS        : string :=
+           " Terra Force-Nichibutsu\n"  &  --  0
+           "\n"                         &  --  1
 
-   " Demo Headline A\n"     &
-   "\n"                     &
-   " Item A.1\n"            &
-   " Item A.2\n"            &
-   " Item A.3\n"            &
-   " Item A.4\n"            &
-   "\n"                     &
-   " Demo Headline B\n"     &
-   "\n"                     &
+           " Display Settings\n"        &  --  2
+           "\n"                         &  --  3
 
-   " HDMI: %s\n"            &    -- HDMI submenu
-   " HDMI Settings\n"       &
-   "\n"                     &
-   " 720p 50 Hz 16:9\n"     &
-   " 720p 60 Hz 16:9\n"     &
-   " 576p 50 Hz 4:3\n"      &
-   " 576p 50 Hz 5:4\n"      &
-   " 640x480 60 Hz\n"       &
-   " 720x480 59.94 Hz\n"    &
-   " 800x600 60 Hz\n"       &
-   "\n"                     &
-   " Back to main menu\n"   &
+           " HDMI: CRT emulation\n"     &  --  4
 
-   "\n"                     &
-   " Drives\n"              &
-   "\n"                     &
-   " Drive X:%s\n"          &
-   " Drive Y:%s\n"          &
-   " Drive Z:%s\n"          &
-   "\n"                     &
-   " Another Headline\n"    &
-   "\n"                     &
-   " HDMI: CRT emulation\n" &
-   " HDMI: Zoom-in\n"       &
-   " Audio improvements\n"  &
-   "\n"                     &
-   " Close Menu\n";
+           " HDMI: %s\n"                &  --  5
+           " HDMI Settings\n"           &  --  6
+           "\n"                         &  --  7
+           " 720p 50 Hz 16:9\n"         &  --  8
+           " 720p 60 Hz 16:9\n"         &  --  9
+           " 576p 50 Hz 4:3\n"          &  -- 10
+           " 576p 50 Hz 5:4\n"          &  -- 11
+           " 640x480 60 Hz\n"           &  -- 12
+           " 720x480 59.94 Hz\n"        &  -- 13
+           " 800x600 60 Hz\n"           &  -- 14
+           "\n"                         &  -- 15
+           " Back to main menu\n"       &  -- 16
 
--- define your own constants here and choose meaningful names
--- make sure that your first group uses the value 1 (0 means "no menu item", such as text and line),
--- and be aware that you can only have a maximum of 254 groups (255 means "Close Menu");
--- also make sure that your group numbers are monotonic increasing (e.g. 1, 2, 3, 4, ...)
--- single-select items and therefore also drive mount items need to have unique identifiers
-constant OPTM_G_Demo_A     : integer := 1;
-constant OPTM_G_HDMI       : integer := 2;
-constant OPTM_G_Drive_X    : integer := 3;
-constant OPTM_G_Drive_Y    : integer := 4;
-constant OPTM_G_Drive_Z    : integer := 5;
-constant OPTM_G_CRT        : integer := 6;
-constant OPTM_G_Zoom       : integer := 7;
-constant OPTM_G_Audio      : integer := 8;
+           " VGA: %s\n"                 &  -- 17
+           " VGA Display Mode\n"        &  -- 18
+           "\n"                         &  -- 19
+           " Standard\n"                &  -- 20
+           "\n"                         &  -- 21
+           " Retro 15 kHz mode\n"       &  -- 22
+           "\n"                         &  -- 23
+           " 15 kHz with HS/VS\n"       &  -- 24
+           " 15 kHz with CSYNC\n"       &  -- 25
+           "\n"                         &  -- 26
+           " Back to main menu\n"       &  -- 27
+
+           "\n"                         &  -- 28
+           " Audio Settings\n"          &  -- 29
+           "\n"                         &  -- 30
+
+           " Audio improvements\n"      &  -- 31
+
+           "\n"                         &  -- 32
+           " Control Settings\n"        &  -- 33
+           "\n"                         &  -- 34
+
+           " Second Fire: POTX\n"       &  -- 35
+           " Second Fire: POTY\n"       &  -- 36
+
+           " P1 POT Polarity: High\n"   &  -- 37
+           " P1 POT Polarity: Low\n"    &  -- 38
+
+           "\n"                         &  -- 39
+
+           " DIP SW1\n"                 &  -- 40
+           " SW1 Settings\n"            &  -- 41
+           "\n"                         &  -- 42
+           " SW1-1 Lives\n"             &  -- 43
+           " SW1-2 Lives\n"             &  -- 44
+           " SW1-3 Bonus Life\n"        &  -- 45
+           " SW1-4 Bonus Life\n"        &  -- 46
+           " SW1-5 Demo Sounds\n"       &  -- 47
+           " SW1-6 Cabinet\n"           &  -- 48
+           " SW1-7 Difficulty\n"        &  -- 49
+           " SW1-8 Difficulty\n"        &  -- 50
+           "\n"                         &  -- 51
+           " Back to main menu\n"       &  -- 52
+
+           " DIP SW2\n"                 &  -- 53
+           " SW2 Settings\n"            &  -- 54
+           "\n"                         &  -- 55
+           " SW2-1 Coin A\n"            &  -- 56
+           " SW2-2 Coin A\n"            &  -- 57
+           " SW2-3 Coin B\n"            &  -- 58
+           " SW2-4 Coin B\n"            &  -- 59
+           " SW2-5 Unused\n"            &  -- 60
+           " SW2-6 Flip Screen\n"       &  -- 61
+           " SW2-7 Continue\n"          &  -- 62
+           " SW2-8 Continue\n"          &  -- 63
+           "\n"                         &  -- 64
+           " Back to main menu\n"       &  -- 65
+
+           "\n"                         &  -- 66
+           " Close Menu\n";                -- 67
+                
+
+--------------------------------------------------------------------------------------------------------------------
+-- Menu groups
+--------------------------------------------------------------------------------------------------------------------
+
+constant OPTM_G_Demo_A      : integer := 1;
+constant OPTM_G_HDMI        : integer := 2;
+constant OPTM_G_CRT         : integer := 3;
+constant OPTM_G_Audio       : integer := 4;
+constant OPTM_G_SECOND_FIRE : integer := 5;
+constant OPTM_G_POTPOL      : integer := 6;   -- P1 polarity
+
+-- Terra Force DSW1
+constant OPTM_G_SW1_0       : integer := 7;
+constant OPTM_G_SW1_1       : integer := 8;
+constant OPTM_G_SW1_2       : integer := 9;
+constant OPTM_G_SW1_3       : integer := 10;
+constant OPTM_G_SW1_4       : integer := 11;
+constant OPTM_G_SW1_5       : integer := 12;
+constant OPTM_G_SW1_6       : integer := 13;
+constant OPTM_G_SW1_7       : integer := 14;
+
+-- Terra Force DSW2
+constant OPTM_G_SW2_0       : integer := 15;
+constant OPTM_G_SW2_1       : integer := 16;
+constant OPTM_G_SW2_2       : integer := 17;
+constant OPTM_G_SW2_3       : integer := 18;
+constant OPTM_G_SW2_4       : integer := 19;
+constant OPTM_G_SW2_5       : integer := 20;
+constant OPTM_G_SW2_6       : integer := 21;
+constant OPTM_G_SW2_7       : integer := 22;
+-- VGA / analog output
+constant OPTM_G_VGA_MODES   : integer := 24;
+
 
 -- !!! DO NOT TOUCH !!!
-type OPTM_GTYPE is array (0 to OPTM_SIZE - 1) of integer range 0 to 2**OPTM_GTC- 1;
+type OPTM_GTYPE is array (0 to OPTM_SIZE - 1) of integer range 0 to 2**OPTM_GTC - 1;
 
--- define your menu groups: which menu items are belonging together to form a group?
--- where are separator lines? which items should be selected by default?
--- make sure that you have exactly the same amount of entries here than in OPTM_ITEMS and defined by OPTM_SIZE
-constant OPTM_GROUPS       : OPTM_GTYPE := ( OPTM_G_TEXT + OPTM_G_HEADLINE,            -- Headline "Demo Headline A"
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_Demo_A + OPTM_G_START,             -- Item A.1, cursor start position
-                                             OPTM_G_Demo_A + OPTM_G_STDSEL,            -- Item A.2, selected by default
-                                             OPTM_G_Demo_A,                            -- Item A.3
-                                             OPTM_G_Demo_A,                            -- Item A.4
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,            -- Headline "Demo Headline B"
-                                             OPTM_G_LINE,                              -- Line
 
-                                             OPTM_G_SUBMENU,                           -- HDMI submenu block: START: "HDMI: %s"
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,            -- Headline "HDMI Settings"
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_HDMI + OPTM_G_STDSEL,              -- 720p 50 Hz 16:9, selected by default
-                                             OPTM_G_HDMI,                              -- 720p 60 Hz 16:9
-                                             OPTM_G_HDMI,                              -- 576p 50 Hz 4:3
-                                             OPTM_G_HDMI,                              -- 576p 50 Hz 5:4
-                                             OPTM_G_HDMI,                              -- 640x480 60 Hz
-                                             OPTM_G_HDMI,                              -- 720x480 59.94 Hz
-                                             OPTM_G_HDMI,                              -- 600p 60 Hz
-                                             OPTM_G_LINE,                              -- open
-                                             OPTM_G_CLOSE + OPTM_G_SUBMENU,            -- Close submenu / back to main menu
-                                                                                       -- HDMI submenu block: END
+constant OPTM_GROUPS : OPTM_GTYPE := (
+                               -- Terra Force
+                               OPTM_G_TEXT + OPTM_G_HEADLINE,                       --  0 Terra Force
+                               OPTM_G_LINE,                                         --  1
 
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,            -- Headline "Drives"
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_Drive_X + OPTM_G_MOUNT_DRV,        -- Drive X
-                                             OPTM_G_Drive_Y + OPTM_G_MOUNT_DRV,        -- Drive Y
-                                             OPTM_G_Drive_Z + OPTM_G_MOUNT_DRV,        -- Drive Z
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_TEXT + OPTM_G_HEADLINE,            -- Headline "Another Headline"
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_CRT     + OPTM_G_SINGLESEL,        -- On/Off toggle ("Single Select")
-                                             OPTM_G_Zoom    + OPTM_G_SINGLESEL,        -- On/Off toggle ("Single Select")
-                                             OPTM_G_Audio   + OPTM_G_SINGLESEL,        -- On/Off toggle ("Single Select")
-                                             OPTM_G_LINE,                              -- Line
-                                             OPTM_G_CLOSE                              -- Close Menu
-                                           );
+                               -- Display
+                               OPTM_G_TEXT + OPTM_G_HEADLINE,                       --  2 Display Settings
+                               OPTM_G_LINE,                                         --  3
 
---------------------------------------------------------------------------------------------------------------------
--- !!! CAUTION: M2M FRAMEWORK CODE !!! DO NOT TOUCH ANYTHING BELOW THIS LINE !!!
---------------------------------------------------------------------------------------------------------------------
+                               OPTM_G_CRT + OPTM_G_SINGLESEL + OPTM_G_START,        --  4 HDMI: CRT emulation
+
+                               -- HDMI submenu
+                               OPTM_G_SUBMENU,                                      --  5 HDMI: %s
+                               OPTM_G_HEADLINE,                                     --  6 HDMI Settings
+                               OPTM_G_LINE,                                         --  7
+
+                               OPTM_G_HDMI + OPTM_G_STDSEL,                         --  8 720p 50 Hz 16:9
+                               OPTM_G_HDMI,                                         --  9 720p 60 Hz 16:9
+                               OPTM_G_HDMI,                                         -- 10 576p 50 Hz 4:3
+                               OPTM_G_HDMI,                                         -- 11 576p 50 Hz 5:4
+                               OPTM_G_HDMI,                                         -- 12 640x480 60 Hz
+                               OPTM_G_HDMI,                                         -- 13 720x480 59.94 Hz
+                               OPTM_G_HDMI,                                         -- 14 800x600 60 Hz
+
+                               OPTM_G_LINE,                                         -- 15
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 16 Back to main menu
+
+                               -- VGA submenu
+                               OPTM_G_SUBMENU,                                      -- 17 VGA: %s
+                               OPTM_G_HEADLINE,                                     -- 18 VGA Display Mode
+                               OPTM_G_LINE,                                         -- 19
+
+                               OPTM_G_VGA_MODES + OPTM_G_STDSEL,                    -- 20 Standard
+
+                               OPTM_G_LINE,                                         -- 21
+                               OPTM_G_TEXT,                                         -- 22 Retro 15 kHz mode
+                               OPTM_G_LINE,                                         -- 23
+
+                               OPTM_G_VGA_MODES,                                    -- 24 15 kHz with HS/VS
+                               OPTM_G_VGA_MODES,                                    -- 25 15 kHz with CSYNC
+
+                               OPTM_G_LINE,                                         -- 26
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 27 Back to main menu
+
+                               -- Audio
+                               OPTM_G_LINE,                                         -- 28
+                               OPTM_G_TEXT + OPTM_G_HEADLINE,                       -- 29 Audio Settings
+                               OPTM_G_LINE,                                         -- 30
+
+                               OPTM_G_Audio + OPTM_G_SINGLESEL,                     -- 31 Audio improvements
+
+                               -- Controls
+                               OPTM_G_LINE,                                         -- 32
+                               OPTM_G_TEXT + OPTM_G_HEADLINE,                       -- 33 Control Settings
+                               OPTM_G_LINE,                                         -- 34
+
+                               -- Second fire
+                               OPTM_G_SECOND_FIRE + OPTM_G_STDSEL,                  -- 35 POTX
+                               OPTM_G_SECOND_FIRE,                                  -- 36 POTY
+
+                               -- Player 1 POT polarity
+                               OPTM_G_POTPOL,                                       -- 37 High
+                               OPTM_G_POTPOL + OPTM_G_STDSEL,                       -- 38 Low
+
+                               OPTM_G_LINE,                                         -- 39
+
+                               -- DIP SW1 submenu
+                               OPTM_G_SUBMENU,                                      -- 40 DIP SW1
+                               OPTM_G_HEADLINE,                                     -- 41 SW1 Settings
+                               OPTM_G_LINE,                                         -- 42
+
+                               OPTM_G_SW1_0 + OPTM_G_SINGLESEL,                     -- 43 SW1-1
+                               OPTM_G_SW1_1 + OPTM_G_SINGLESEL,                     -- 44 SW1-2
+                               OPTM_G_SW1_2 + OPTM_G_SINGLESEL,                     -- 45 SW1-3
+                               OPTM_G_SW1_3 + OPTM_G_SINGLESEL,                     -- 46 SW1-4
+                               OPTM_G_SW1_4 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 47 SW1-5 Demo Sounds On
+                               OPTM_G_SW1_5 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 48 SW1-6 Cabinet Upright
+                               OPTM_G_SW1_6 + OPTM_G_SINGLESEL,                     -- 49 SW1-7
+                               OPTM_G_SW1_7 + OPTM_G_SINGLESEL,                     -- 50 SW1-8
+
+                               OPTM_G_LINE,                                         -- 51
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 52 Back to main menu
+
+                               -- DIP SW2 submenu
+                               OPTM_G_SUBMENU,                                      -- 53 DIP SW2
+                               OPTM_G_HEADLINE,                                     -- 54 SW2 Settings
+                               OPTM_G_LINE,                                         -- 55
+
+                               OPTM_G_SW2_0 + OPTM_G_SINGLESEL,                     -- 56 SW2-1
+                               OPTM_G_SW2_1 + OPTM_G_SINGLESEL,                     -- 57 SW2-2
+                               OPTM_G_SW2_2 + OPTM_G_SINGLESEL,                     -- 58 SW2-3
+                               OPTM_G_SW2_3 + OPTM_G_SINGLESEL,                     -- 59 SW2-4
+                               OPTM_G_SW2_4 + OPTM_G_SINGLESEL,                     -- 60 SW2-5
+                               OPTM_G_SW2_5 + OPTM_G_SINGLESEL,                     -- 61 SW2-6
+                               OPTM_G_SW2_6 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 62 SW2-7 Continue
+                               OPTM_G_SW2_7 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 63 SW2-8 Continue
+
+                               OPTM_G_LINE,                                         -- 64
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 65 Back to main menu
+
+                               OPTM_G_LINE,                                         -- 66
+                               OPTM_G_CLOSE                                         -- 67 Close Menu
+);
+
 
 --------------------------------------------------------------------------------------------------------------------
 -- Address Decoding
@@ -573,4 +689,3 @@ begin
 end process;
 
 end architecture beh;
-
