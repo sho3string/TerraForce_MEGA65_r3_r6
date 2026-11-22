@@ -227,21 +227,16 @@ constant NB1414_ROM_START : std_logic_vector(15 downto 0) := SPR_ROM_START  + SP
 constant C_CRTROMS_AUTO_NAMES : string := MAIN_ROM & SND_ROM & TEXT_ROM & FG_ROM &
                                           BG_ROM & SPR_ROM & NB1414_ROM & ENDSTR;
 
--- STEP 1 (video timing test): no ROMs are loaded, so missing files cannot go fatal.
-constant C_CRTROMS_AUTO_NUM : natural := 0;
-constant C_CRTROMS_AUTO     : crtrom_buf_array := ( x"EEEE", x"EEEE", x"EEEE", x"EEEE", x"EEEE" );
-
--- STEP 2: replace the two lines above with these once the installer and BRAMs are in place
--- constant C_CRTROMS_AUTO_NUM : natural := 7;
--- constant C_CRTROMS_AUTO : crtrom_buf_array := (
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_MAIN,   C_CRTROMTYPE_MANDATORY, MAIN_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_SOUND,  C_CRTROMTYPE_MANDATORY, SND_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_TEXT,   C_CRTROMTYPE_MANDATORY, TEXT_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_FG,     C_CRTROMTYPE_MANDATORY, FG_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_BG,     C_CRTROMTYPE_MANDATORY, BG_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_SPRITE, C_CRTROMTYPE_MANDATORY, SPR_ROM_START,
---     C_CRTROMTYPE_DEVICE, C_DEV_TF_NB1414, C_CRTROMTYPE_MANDATORY, NB1414_ROM_START,
---     x"EEEE");
+constant C_CRTROMS_AUTO_NUM : natural := 7;
+constant C_CRTROMS_AUTO : crtrom_buf_array := (
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_MAIN,   C_CRTROMTYPE_MANDATORY, MAIN_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_SOUND,  C_CRTROMTYPE_MANDATORY, SND_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_TEXT,   C_CRTROMTYPE_MANDATORY, TEXT_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_FG,     C_CRTROMTYPE_MANDATORY, FG_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_BG,     C_CRTROMTYPE_MANDATORY, BG_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_SPRITE, C_CRTROMTYPE_MANDATORY, SPR_ROM_START,
+    C_CRTROMTYPE_DEVICE, C_DEV_TF_NB1414, C_CRTROMTYPE_MANDATORY, NB1414_ROM_START,
+    x"EEEE");
 
 ----------------------------------------------------------------------------------------------------------
 -- Audio filters

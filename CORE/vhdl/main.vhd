@@ -3,12 +3,7 @@
 --
 -- Wrapper for the MiSTer core that runs exclusively in the core's clock domain
 --
--- Terra Force (Nichibutsu) - MiSTer Arcade-ArmedF core
---
--- STEP 1: video timing bring-up only.
---   Uses the unmodified MiSTer rtl/video_timing.v at 72 MHz with a 6 MHz pixel
---   enable and draws a test pattern into the 320x240 active area.
---   Expected: 6.000 MHz pixel clock, 387 x 263 total, 15.504 kHz H, ~58.95 Hz V
+-- Terra Force (Nichibutsu 1987) - MiSTer Arcade-ArmedF core, see rtl/terraf_core.sv
 --
 -- MiSTer2MEGA65 done by sy2002 and MJoergen in 2022 and licensed under GPL v3
 ----------------------------------------------------------------------------------
@@ -75,7 +70,7 @@ entity main is
       pot2_x_i                : in  std_logic_vector(7 downto 0);
       pot2_y_i                : in  std_logic_vector(7 downto 0);
 
-      -- ROM download bus from QNICE (unused in step 1)
+      -- ROM download bus from QNICE (see mega65.vhd for the packed map)
       dn_clk_i                : in  std_logic;
       dn_addr_i               : in  std_logic_vector(24 downto 0);
       dn_data_i               : in  std_logic_vector(7 downto 0);
@@ -89,54 +84,166 @@ end entity main;
 
 architecture synthesis of main is
 
--- MiSTer Arcade-ArmedF rtl/video_timing.v (Verilog, used unmodified)
-component video_timing
+---------------------------------------------------------------------------
+-- Components
+---------------------------------------------------------------------------
+
+component dualport_2clk_ram
+   generic (
+      FALLING_A  : boolean := false;
+      FALLING_B  : boolean := false;
+      ADDR_WIDTH : integer := 8
+   );
    port (
-      clk       : in  std_logic;
-      clk_pix   : in  std_logic;
-      reset     : in  std_logic;
-      h288      : in  std_logic;
-      hs_offset : in  std_logic_vector(3 downto 0);
-      vs_offset : in  std_logic_vector(3 downto 0);
-      hs_width  : in  std_logic_vector(3 downto 0);
-      vs_width  : in  std_logic_vector(3 downto 0);
-      hc        : out std_logic_vector(8 downto 0);
-      vc        : out std_logic_vector(8 downto 0);
-      hsync     : out std_logic;
-      vsync     : out std_logic;
-      hbl       : out std_logic;
-      vbl       : out std_logic
+      clock_a   : in  std_logic;
+      clen_a    : in  std_logic := '1';
+      address_a : in  std_logic_vector(ADDR_WIDTH-1 downto 0);
+      q_a       : out std_logic_vector(7 downto 0);
+      clock_b   : in  std_logic;
+      clen_b    : in  std_logic := '1';
+      address_b : in  std_logic_vector(ADDR_WIDTH-1 downto 0);
+      data_b    : in  std_logic_vector(7 downto 0);
+      wren_b    : in  std_logic
    );
 end component;
 
-signal keyboard_n    : std_logic_vector(79 downto 0);
+-- rtl/terraf_core.sv (generated from the MiSTer Arcade-ArmedF top level)
+component terraf_core
+   generic (
+      PCB : integer := 0
+   );
+   port (
+      clk_sys        : in  std_logic;
+      reset_in       : in  std_logic;
+      pause          : in  std_logic;
 
-signal reset_async   : std_logic;
-signal reset_72      : std_logic;
+      joy0           : in  std_logic_vector(15 downto 0);
+      joy1           : in  std_logic_vector(15 downto 0);
+      service        : in  std_logic;
+      test           : in  std_logic;
 
--- Clock enables derived from 72 MHz, same scheme as the MiSTer core (CLKSYS = 72)
-signal clk_div       : unsigned(3 downto 0) := (others => '0');   -- 0 .. 11
-signal ce_6m         : std_logic := '0';                          -- 72 / 12
-signal ce_12m        : std_logic := '0';                          -- 72 / 6  (OSM overlay)
+      dsw_a          : in  std_logic_vector(7 downto 0);
+      dsw_b          : in  std_logic_vector(7 downto 0);
 
--- Timing generator outputs
-signal hc            : std_logic_vector(8 downto 0);
-signal vc            : std_logic_vector(8 downto 0);
-signal hsync         : std_logic;
-signal vsync         : std_logic;
-signal hbl           : std_logic;
-signal vbl           : std_logic;
+      ce_pix         : out std_logic;
+      red            : out std_logic_vector(3 downto 0);
+      green          : out std_logic_vector(3 downto 0);
+      blue           : out std_logic_vector(3 downto 0);
+      hsync          : out std_logic;
+      vsync          : out std_logic;
+      hblank         : out std_logic;
+      vblank         : out std_logic;
 
--- Test pattern
-signal pat_r         : std_logic_vector(3 downto 0);
-signal pat_g         : std_logic_vector(3 downto 0);
-signal pat_b         : std_logic_vector(3 downto 0);
+      audio_l        : out std_logic_vector(15 downto 0);
+      audio_r        : out std_logic_vector(15 downto 0);
+
+      prog_rom_addr  : out std_logic_vector(23 downto 1);
+      prog_rom_data  : in  std_logic_vector(15 downto 0);
+
+      snd_rom_addr   : out std_logic_vector(15 downto 0);
+      snd_rom_data   : in  std_logic_vector(7 downto 0);
+
+      spr_rom_addr   : out std_logic_vector(17 downto 0);
+      spr_rom_data   : in  std_logic_vector(31 downto 0);
+
+      gfx1_rom_addr  : out std_logic_vector(14 downto 0);
+      gfx1_rom_data  : in  std_logic_vector(7 downto 0);
+      gfx2_rom_addr  : out std_logic_vector(17 downto 0);
+      gfx2_rom_data  : in  std_logic_vector(7 downto 0);
+      gfx3_rom_addr  : out std_logic_vector(16 downto 0);
+      gfx3_rom_data  : in  std_logic_vector(7 downto 0);
+
+      nb_rom_addr    : out std_logic_vector(13 downto 0);
+      nb_rom_data    : in  std_logic_vector(7 downto 0)
+   );
+end component;
+
+---------------------------------------------------------------------------
+-- Signals
+---------------------------------------------------------------------------
+
+signal keyboard_n       : std_logic_vector(79 downto 0);
+
+signal reset_async      : std_logic;
+signal reset_72         : std_logic;
+
+-- core ROM ports
+signal prog_rom_addr    : std_logic_vector(23 downto 1);
+signal prog_rom_data    : std_logic_vector(15 downto 0);
+signal prog_lo_even     : std_logic_vector(7 downto 0);
+signal prog_lo_odd      : std_logic_vector(7 downto 0);
+signal prog_hi_even     : std_logic_vector(7 downto 0);
+signal prog_hi_odd      : std_logic_vector(7 downto 0);
+
+signal snd_rom_addr     : std_logic_vector(15 downto 0);
+signal snd_rom_data     : std_logic_vector(7 downto 0);
+
+signal spr_rom_addr     : std_logic_vector(17 downto 0);
+signal spr_rom_data     : std_logic_vector(31 downto 0);
+signal spr_bram_data    : std_logic_vector(31 downto 0);
+signal spr_oob_d        : std_logic;
+
+signal gfx1_rom_addr    : std_logic_vector(14 downto 0);
+signal gfx1_rom_data    : std_logic_vector(7 downto 0);
+signal gfx2_rom_addr    : std_logic_vector(17 downto 0);
+signal gfx2_rom_data    : std_logic_vector(7 downto 0);
+signal gfx2_bram_data   : std_logic_vector(7 downto 0);
+signal gfx2_oob_d       : std_logic;
+signal gfx3_rom_addr    : std_logic_vector(16 downto 0);
+signal gfx3_rom_data    : std_logic_vector(7 downto 0);
+
+signal nb_rom_addr      : std_logic_vector(13 downto 0);
+signal nb_rom_data      : std_logic_vector(7 downto 0);
+
+signal ce_pix           : std_logic;
+signal ovl_cnt          : unsigned(3 downto 0) := (others => '0');
+signal core_audio       : std_logic_vector(15 downto 0);
+
+-- download write enables (QNICE clock domain)
+signal dn_prog_lo_even_we : std_logic;
+signal dn_prog_lo_odd_we  : std_logic;
+signal dn_prog_hi_even_we : std_logic;
+signal dn_prog_hi_odd_we  : std_logic;
+signal dn_snd_we          : std_logic;
+signal dn_text_we         : std_logic;
+signal dn_fg_we           : std_logic;
+signal dn_bg_we           : std_logic;
+signal dn_spr_we          : std_logic_vector(3 downto 0);
+signal dn_nb_we           : std_logic;
+signal dn_a               : unsigned(24 downto 0);
+
+-- controls
+signal joy0             : std_logic_vector(15 downto 0);
+signal joy1             : std_logic_vector(15 downto 0);
+signal dsw_a            : std_logic_vector(7 downto 0);
+signal dsw_b            : std_logic_vector(7 downto 0);
+signal test_mode        : std_logic := '0';
+signal f1_d             : std_logic := '1';
+signal core_pause       : std_logic;
+
+signal pot1_val         : std_logic_vector(7 downto 0);
+signal pot2_val         : std_logic_vector(7 downto 0);
+signal potxy_sw         : std_logic;
+signal pot_pol_sw       : std_logic;
+signal fire2_p1_n       : std_logic := '1';
+signal fire2_p2_n       : std_logic := '1';
+
+-- MEGA65 keys
+constant m65_1          : integer := 56; -- Player 1 start
+constant m65_2          : integer := 59; -- Player 2 start
+constant m65_5          : integer := 16; -- Coin A
+constant m65_6          : integer := 19; -- Coin B
+constant m65_9          : integer := 32; -- Service coin
+constant m65_f1         : integer := 4;  -- Test mode (toggle)
+constant m65_up_crsr    : integer := 73; -- P1 up
+constant m65_vert_crsr  : integer := 7;  -- P1 down
+constant m65_left_crsr  : integer := 74; -- P1 left
+constant m65_horz_crsr  : integer := 2;  -- P1 right
+constant m65_z          : integer := 12; -- P1 Beam Cannon
+constant m65_x          : integer := 23; -- P1 Hyper Missile
+constant m65_capslock   : integer := 72; -- Pause
 
 begin
-
-   audio_left_o  <= (others => '0');
-   audio_right_o <= (others => '0');
-   debug_led_o   <= '0';
 
    ---------------------------------------------------------------------------
    -- Reset
@@ -155,109 +262,361 @@ begin
          dest_arst => reset_72
       );
 
+   debug_led_o <= '0';
+
    ---------------------------------------------------------------------------
-   -- Clock enables: 6 MHz pixel and 12 MHz overlay, phase-aligned
+   -- Controls. The core takes the MiSTer joystick layout, active high:
+   --   [0] right [1] left [2] down [3] up [4] Beam Cannon [5] Hyper Missile
+   --   [8] start [9] coin
    ---------------------------------------------------------------------------
 
-   p_ce : process(clk_main_i)
+   potxy_sw   <= osm_control_i(C_MENU_SECOND_FIRE);   -- 0 = POTX, 1 = POTY
+   pot_pol_sw <= osm_control_i(C_MENU_POTPOL);        -- 1 = active low, 0 = active high
+
+   second_button_proc : process(all)
+   begin
+      if potxy_sw = '0' then
+         pot1_val <= pot1_x_i;
+         pot2_val <= pot2_x_i;
+      else
+         pot1_val <= pot1_y_i;
+         pot2_val <= pot2_y_i;
+      end if;
+
+      fire2_p1_n <= '1';
+      fire2_p2_n <= '1';
+      if pot_pol_sw = '1' then
+         if unsigned(pot1_val) <  unsigned'(x"80") then fire2_p1_n <= '0'; end if;
+         if unsigned(pot2_val) <  unsigned'(x"80") then fire2_p2_n <= '0'; end if;
+      else
+         if unsigned(pot1_val) >= unsigned'(x"80") then fire2_p1_n <= '0'; end if;
+         if unsigned(pot2_val) >= unsigned'(x"80") then fire2_p2_n <= '0'; end if;
+      end if;
+   end process second_button_proc;
+
+   joy0 <= (
+      0      => not (joy_1_right_n_i and keyboard_n(m65_horz_crsr)),
+      1      => not (joy_1_left_n_i  and keyboard_n(m65_left_crsr)),
+      2      => not (joy_1_down_n_i  and keyboard_n(m65_vert_crsr)),
+      3      => not (joy_1_up_n_i    and keyboard_n(m65_up_crsr)),
+      4      => not (joy_1_fire_n_i  and keyboard_n(m65_z)),
+      5      => not (fire2_p1_n      and keyboard_n(m65_x)),
+      8      => not keyboard_n(m65_1),
+      9      => not keyboard_n(m65_5),
+      others => '0');
+
+   joy1 <= (
+      0      => not joy_2_right_n_i,
+      1      => not joy_2_left_n_i,
+      2      => not joy_2_down_n_i,
+      3      => not joy_2_up_n_i,
+      4      => not joy_2_fire_n_i,
+      5      => not fire2_p2_n,
+      8      => not keyboard_n(m65_2),
+      9      => not keyboard_n(m65_6),
+      others => '0');
+
+   -- F1 toggles the test switch, like F2 on MiSTer
+   p_test : process(clk_main_i)
    begin
       if rising_edge(clk_main_i) then
-         ce_6m  <= '0';
-         ce_12m <= '0';
-
-         if clk_div = 11 then
-            clk_div <= (others => '0');
-         else
-            clk_div <= clk_div + 1;
-         end if;
-
-         if clk_div = 11 then
-            ce_6m  <= '1';
-            ce_12m <= '1';
-         elsif clk_div = 5 then
-            ce_12m <= '1';
+         f1_d <= keyboard_n(m65_f1);
+         if f1_d = '1' and keyboard_n(m65_f1) = '0' then
+            test_mode <= not test_mode;
          end if;
       end if;
-   end process p_ce;
+   end process p_test;
 
-   video_ce_o     <= ce_6m;
-   video_ce_ovl_o <= ce_12m;
+   core_pause <= pause_i or not keyboard_n(m65_capslock);
+
+   -- DIP switches: menu item selected = switch bit 0 (MRA values).
+   -- The core samples them while in reset, so changes apply after a reset.
+   dsw_a <= not (osm_control_i(C_MENU_SW1_7) & osm_control_i(C_MENU_SW1_6) &
+                 osm_control_i(C_MENU_SW1_5) & osm_control_i(C_MENU_SW1_4) &
+                 osm_control_i(C_MENU_SW1_3) & osm_control_i(C_MENU_SW1_2) &
+                 osm_control_i(C_MENU_SW1_1) & osm_control_i(C_MENU_SW1_0));
+
+   dsw_b <= not (osm_control_i(C_MENU_SW2_7) & osm_control_i(C_MENU_SW2_6) &
+                 osm_control_i(C_MENU_SW2_5) & osm_control_i(C_MENU_SW2_4) &
+                 osm_control_i(C_MENU_SW2_3) & osm_control_i(C_MENU_SW2_2) &
+                 osm_control_i(C_MENU_SW2_1) & osm_control_i(C_MENU_SW2_0));
 
    ---------------------------------------------------------------------------
-   -- MiSTer timing generator: 387 x 263, 320x240 active (Terra Force board)
+   -- The core
    ---------------------------------------------------------------------------
 
-   i_video_timing : video_timing
+   i_terraf : terraf_core
+      generic map (
+         PCB => 0                      -- Terra Force
+      )
       port map (
-         clk       => clk_main_i,
-         clk_pix   => ce_6m,
-         reset     => reset_72,
-         h288      => '0',                 -- '1' only for Legion / Crazy Climber 2
-         hs_offset => "0000",
-         vs_offset => "0000",
-         hs_width  => "0000",
-         vs_width  => "0000",
-         hc        => hc,
-         vc        => vc,
-         hsync     => hsync,
-         vsync     => vsync,
-         hbl       => hbl,
-         vbl       => vbl
+         clk_sys        => clk_main_i,
+         reset_in       => reset_72,
+         pause          => core_pause,
+
+         joy0           => joy0,
+         joy1           => joy1,
+         service        => not keyboard_n(m65_9),
+         test           => test_mode,
+
+         dsw_a          => dsw_a,
+         dsw_b          => dsw_b,
+
+         ce_pix         => ce_pix,
+         red            => video_red_o,
+         green          => video_green_o,
+         blue           => video_blue_o,
+         hsync          => video_hs_o,
+         vsync          => video_vs_o,
+         hblank         => video_hblank_o,
+         vblank         => video_vblank_o,
+
+         audio_l        => core_audio,
+         audio_r        => open,
+
+         prog_rom_addr  => prog_rom_addr,
+         prog_rom_data  => prog_rom_data,
+         snd_rom_addr   => snd_rom_addr,
+         snd_rom_data   => snd_rom_data,
+         spr_rom_addr   => spr_rom_addr,
+         spr_rom_data   => spr_rom_data,
+         gfx1_rom_addr  => gfx1_rom_addr,
+         gfx1_rom_data  => gfx1_rom_data,
+         gfx2_rom_addr  => gfx2_rom_addr,
+         gfx2_rom_data  => gfx2_rom_data,
+         gfx3_rom_addr  => gfx3_rom_addr,
+         gfx3_rom_data  => gfx3_rom_data,
+         nb_rom_addr    => nb_rom_addr,
+         nb_rom_data    => nb_rom_data
+      );
+
+   audio_left_o  <= signed(core_audio);
+   audio_right_o <= signed(core_audio);
+
+   -- 6 MHz pixel enable from the core, 12 MHz overlay enable in phase with it
+   video_ce_o <= ce_pix;
+
+   p_ovl : process(clk_main_i)
+   begin
+      if rising_edge(clk_main_i) then
+         if ce_pix = '1' then
+            ovl_cnt <= (others => '0');
+         else
+            ovl_cnt <= ovl_cnt + 1;
+         end if;
+      end if;
+   end process p_ovl;
+
+   video_ce_ovl_o <= '1' when ce_pix = '1' or ovl_cnt = 5 else '0';
+
+   ---------------------------------------------------------------------------
+   -- ROM download decode (QNICE clock domain), packed map from mega65.vhd:
+   --   $000000-$05FFFF  68000 program (even byte = high byte)  384 KB
+   --   $060000-$06FFFF  Z80 sound                               64 KB
+   --   $070000-$077FFF  text characters                         32 KB
+   --   $080000-$09FFFF  foreground tiles                       128 KB
+   --   $0A0000-$0BFFFF  background tiles                       128 KB
+   --   $0C0000-$0DFFFF  sprites (byte 4n = bits 31:24)         128 KB
+   --   $0E0000-$0E3FFF  NB1414M4 data                           16 KB
+   ---------------------------------------------------------------------------
+
+   dn_a <= unsigned(dn_addr_i);
+
+   dn_prog_lo_even_we <= dn_wr_i when dn_a <  16#040000#                         and dn_a(0) = '0' else '0';
+   dn_prog_lo_odd_we  <= dn_wr_i when dn_a <  16#040000#                         and dn_a(0) = '1' else '0';
+   dn_prog_hi_even_we <= dn_wr_i when dn_a >= 16#040000# and dn_a < 16#060000# and dn_a(0) = '0' else '0';
+   dn_prog_hi_odd_we  <= dn_wr_i when dn_a >= 16#040000# and dn_a < 16#060000# and dn_a(0) = '1' else '0';
+   dn_snd_we          <= dn_wr_i when dn_a >= 16#060000# and dn_a < 16#070000# else '0';
+   dn_text_we         <= dn_wr_i when dn_a >= 16#070000# and dn_a < 16#078000# else '0';
+   dn_fg_we           <= dn_wr_i when dn_a >= 16#080000# and dn_a < 16#0A0000# else '0';
+   dn_bg_we           <= dn_wr_i when dn_a >= 16#0A0000# and dn_a < 16#0C0000# else '0';
+   dn_nb_we           <= dn_wr_i when dn_a >= 16#0E0000# and dn_a < 16#0E4000# else '0';
+
+   g_spr_we : for i in 0 to 3 generate
+      dn_spr_we(i) <= dn_wr_i when dn_a >= 16#0C0000# and dn_a < 16#0E0000# and
+                                   to_integer(dn_a(1 downto 0)) = i else '0';
+   end generate g_spr_we;
+
+   ---------------------------------------------------------------------------
+   -- 68000 program ROM: 192K words = 128K-word bank + 64K-word bank,
+   -- each as an even (high) and odd (low) byte lane
+   ---------------------------------------------------------------------------
+
+   i_prog_lo_even : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 17)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => prog_rom_addr(17 downto 1),
+         q_a       => prog_lo_even,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(17 downto 1),
+         data_b    => dn_data_i,
+         wren_b    => dn_prog_lo_even_we
+      );
+
+   i_prog_lo_odd : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 17)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => prog_rom_addr(17 downto 1),
+         q_a       => prog_lo_odd,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(17 downto 1),
+         data_b    => dn_data_i,
+         wren_b    => dn_prog_lo_odd_we
+      );
+
+   i_prog_hi_even : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 16)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => prog_rom_addr(16 downto 1),
+         q_a       => prog_hi_even,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(16 downto 1),
+         data_b    => dn_data_i,
+         wren_b    => dn_prog_hi_even_we
+      );
+
+   i_prog_hi_odd : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 16)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => prog_rom_addr(16 downto 1),
+         q_a       => prog_hi_odd,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(16 downto 1),
+         data_b    => dn_data_i,
+         wren_b    => dn_prog_hi_odd_we
+      );
+
+   -- the core only uses the data when the address has been stable for a clock,
+   -- so selecting the bank with the live address bit is safe
+   prog_rom_data <= prog_hi_even & prog_hi_odd when prog_rom_addr(18) = '1' else
+                    prog_lo_even & prog_lo_odd;
+
+   ---------------------------------------------------------------------------
+   -- Z80 sound ROM
+   ---------------------------------------------------------------------------
+
+   i_snd_rom : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 16)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => snd_rom_addr,
+         q_a       => snd_rom_data,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(15 downto 0),
+         data_b    => dn_data_i,
+         wren_b    => dn_snd_we
       );
 
    ---------------------------------------------------------------------------
-   -- Test pattern (registered on ce_6m, same latency as hbl/vbl)
-   --   x = hc - 16, y = vc - 16  (active area starts at HBL_END/VBL_END = 16)
-   --   1-pixel white border on the 320x240 edges -> checks nothing is cropped
-   --   8 colour bars of 40 px, lower half gets a 16x16 checkerboard
+   -- Tile ROMs, read on the 6 MHz pixel enable (as the MiSTer BRAMs)
    ---------------------------------------------------------------------------
 
-   p_pattern : process(clk_main_i)
-      variable x : unsigned(8 downto 0);
-      variable y : unsigned(8 downto 0);
-      variable bar : natural range 0 to 15;
+   i_text_rom : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 15)
+      port map (
+         clock_a   => clk_main_i,
+         clen_a    => ce_pix,
+         address_a => gfx1_rom_addr,
+         q_a       => gfx1_rom_data,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(14 downto 0),
+         data_b    => dn_data_i,
+         wren_b    => dn_text_we
+      );
+
+   i_fg_rom : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 17)
+      port map (
+         clock_a   => clk_main_i,
+         clen_a    => ce_pix,
+         address_a => gfx2_rom_addr(16 downto 0),
+         q_a       => gfx2_bram_data,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(16 downto 0),
+         data_b    => dn_data_i,
+         wren_b    => dn_fg_we
+      );
+
+   -- Terra Force fills only the first 128 KB of the foreground region; MiSTer
+   -- reads $FF above it (MRA padding), so do the same
+   p_fg_oob : process(clk_main_i)
    begin
       if rising_edge(clk_main_i) then
-         if ce_6m = '1' then
-            x := unsigned(hc) - 16;
-            y := unsigned(vc) - 16;
-            bar := to_integer(x) / 40;
-
-            if x = 0 or x = 319 or y = 0 or y = 239 then
-               pat_r <= x"F"; pat_g <= x"F"; pat_b <= x"F";
-            elsif y >= 120 then
-               if (x(4) xor y(4)) = '1' then
-                  pat_r <= x"F"; pat_g <= x"F"; pat_b <= x"F";
-               else
-                  pat_r <= x"0"; pat_g <= x"0"; pat_b <= x"0";
-               end if;
-            else
-               -- bars: white, yellow, cyan, green, magenta, red, blue, black
-               case bar is
-                  when 0      => pat_r <= x"F"; pat_g <= x"F"; pat_b <= x"F";
-                  when 1      => pat_r <= x"F"; pat_g <= x"F"; pat_b <= x"0";
-                  when 2      => pat_r <= x"0"; pat_g <= x"F"; pat_b <= x"F";
-                  when 3      => pat_r <= x"0"; pat_g <= x"F"; pat_b <= x"0";
-                  when 4      => pat_r <= x"F"; pat_g <= x"0"; pat_b <= x"F";
-                  when 5      => pat_r <= x"F"; pat_g <= x"0"; pat_b <= x"0";
-                  when 6      => pat_r <= x"0"; pat_g <= x"0"; pat_b <= x"F";
-                  when others => pat_r <= x"0"; pat_g <= x"0"; pat_b <= x"0";
-               end case;
-            end if;
+         if ce_pix = '1' then
+            gfx2_oob_d <= gfx2_rom_addr(17);
          end if;
       end if;
-   end process p_pattern;
+   end process p_fg_oob;
 
-   video_red_o    <= pat_r when hbl = '0' and vbl = '0' else x"0";
-   video_green_o  <= pat_g when hbl = '0' and vbl = '0' else x"0";
-   video_blue_o   <= pat_b when hbl = '0' and vbl = '0' else x"0";
-   video_hs_o     <= hsync;
-   video_vs_o     <= vsync;
-   video_hblank_o <= hbl;
-   video_vblank_o <= vbl;
+   gfx2_rom_data <= x"FF" when gfx2_oob_d = '1' else gfx2_bram_data;
+
+   i_bg_rom : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 17)
+      port map (
+         clock_a   => clk_main_i,
+         clen_a    => ce_pix,
+         address_a => gfx3_rom_addr,
+         q_a       => gfx3_rom_data,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(16 downto 0),
+         data_b    => dn_data_i,
+         wren_b    => dn_bg_we
+      );
 
    ---------------------------------------------------------------------------
-   -- Keyboard (kept for the next steps)
+   -- Sprite ROM: 32K x 32 bit as four byte lanes. Lane 0 = bits 31:24.
+   ---------------------------------------------------------------------------
+
+   g_spr_rom : for i in 0 to 3 generate
+      i_spr_rom : dualport_2clk_ram
+         generic map (FALLING_B => true, ADDR_WIDTH => 15)
+         port map (
+            clock_a   => clk_main_i,
+            address_a => spr_rom_addr(14 downto 0),
+            q_a       => spr_bram_data(31 - 8*i downto 24 - 8*i),
+            clock_b   => dn_clk_i,
+            address_b => dn_addr_i(16 downto 2),
+            data_b    => dn_data_i,
+            wren_b    => dn_spr_we(i)
+         );
+   end generate g_spr_rom;
+
+   -- above 128 KB the MRA pads with $FF
+   p_spr_oob : process(clk_main_i)
+   begin
+      if rising_edge(clk_main_i) then
+         if spr_rom_addr(17 downto 15) /= "000" then
+            spr_oob_d <= '1';
+         else
+            spr_oob_d <= '0';
+         end if;
+      end if;
+   end process p_spr_oob;
+
+   spr_rom_data <= x"FFFFFFFF" when spr_oob_d = '1' else spr_bram_data;
+
+   ---------------------------------------------------------------------------
+   -- NB1414M4 data ROM
+   ---------------------------------------------------------------------------
+
+   i_nb_rom : dualport_2clk_ram
+      generic map (FALLING_B => true, ADDR_WIDTH => 14)
+      port map (
+         clock_a   => clk_main_i,
+         address_a => nb_rom_addr,
+         q_a       => nb_rom_data,
+         clock_b   => dn_clk_i,
+         address_b => dn_addr_i(13 downto 0),
+         data_b    => dn_data_i,
+         wren_b    => dn_nb_we
+      );
+
+   ---------------------------------------------------------------------------
+   -- Keyboard
    ---------------------------------------------------------------------------
 
    i_keyboard : entity work.keyboard

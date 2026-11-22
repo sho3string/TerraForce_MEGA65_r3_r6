@@ -515,8 +515,8 @@ constant OPTM_GROUPS : OPTM_GTYPE := (
                                OPTM_G_SECOND_FIRE,                                  -- 36 POTY
 
                                -- Player 1 POT polarity
-                               OPTM_G_POTPOL,                                       -- 37 High
-                               OPTM_G_POTPOL + OPTM_G_STDSEL,                       -- 38 Low
+                               OPTM_G_POTPOL + OPTM_G_STDSEL,                       -- 37 High
+                               OPTM_G_POTPOL,                                       -- 38 Low
 
                                OPTM_G_LINE,                                         -- 39
 
