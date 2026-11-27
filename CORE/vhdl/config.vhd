@@ -76,7 +76,7 @@ type WHS_RECORD_ARRAY_TYPE is array (0 to WHS_RECORDS - 1) of WHS_RECORD_TYPE;
 
 constant SCR_WELCOME : string :=
 
-   "Terra Force V0.0.1\n" &
+   "Terra Force V0.5.0\n" &
    "------------------\n" &
    "\n" &
    "MiSTer ArmedF core by Erin Olafson\n" &
@@ -89,7 +89,8 @@ constant SCR_WELCOME : string :=
    "Credits  : Press '5' or '6'\n"        & 
    "Start    : Press '1' or '2'\n"        &
    "Pause    : Press 'CAPS-LOCK'\n"       &
-   "Controls : Joy - arrows & z+x\n"      &
+   "Controls : Joystick, or arrows & Z+X\n" &
+   "           (choose in the Help menu)\n" &
    "\n\n    Press Space to continue.\n"; 
 
 constant HELP_1 : string :=
@@ -264,8 +265,7 @@ constant SEL_CORENAME      : std_logic_vector(15 downto 0) := x"0200";
 
 -- Currently this is only used in the debug console. Use the welcome screen and the
 -- help system to display the name and version of your core to the end user
-constant CORENAME          : string := "TerraForce v0.0.1";
-
+constant CORENAME          : string := "TerraForce v0.5.0";
 --------------------------------------------------------------------------------------------------------------------
 -- "Help" menu / Options menu  (Selectors 0x0300 .. 0x0312): DO NOT TOUCH
 --------------------------------------------------------------------------------------------------------------------
@@ -326,11 +326,11 @@ constant OPTM_S_CRTROM     : string := "<Load>";
 constant OPTM_S_SAVING     : string := "<Saving>";
 
 -- Size of menu and menu items
-constant OPTM_SIZE         : natural := 68;
+constant OPTM_SIZE         : natural := 71;
 
 -- Net size of the Options menu on the screen in characters
 constant OPTM_DX           : natural := 23;
-constant OPTM_DY           : natural := 23;
+constant OPTM_DY           : natural := 26;
 
 constant OPTM_ITEMS        : string :=
            " Terra Force-Nichibutsu\n"  &  --  0
@@ -376,44 +376,48 @@ constant OPTM_ITEMS        : string :=
            " Control Settings\n"        &  -- 33
            "\n"                         &  -- 34
 
-           " Second Fire: POTX\n"       &  -- 35
-           " Second Fire: POTY\n"       &  -- 36
+           " Input: Joystick\n"         &  -- 35
+           " Input: Keyboard\n"         &  -- 36
+           "\n"                         &  -- 37
 
-           " P1 POT Polarity: High\n"   &  -- 37
-           " P1 POT Polarity: Low\n"    &  -- 38
+           " Second Fire: POTX\n"       &  -- 38
+           " Second Fire: POTY\n"       &  -- 39
 
-           "\n"                         &  -- 39
+           " P1 POT Polarity: High\n"   &  -- 40
+           " P1 POT Polarity: Low\n"    &  -- 41
 
-           " DIP SW1\n"                 &  -- 40
-           " SW1 Settings\n"            &  -- 41
            "\n"                         &  -- 42
-           " SW1-1 Lives\n"             &  -- 43
-           " SW1-2 Lives\n"             &  -- 44
-           " SW1-3 Bonus Life\n"        &  -- 45
-           " SW1-4 Bonus Life\n"        &  -- 46
-           " SW1-5 Demo Sounds\n"       &  -- 47
-           " SW1-6 Cabinet\n"           &  -- 48
-           " SW1-7 Difficulty\n"        &  -- 49
-           " SW1-8 Difficulty\n"        &  -- 50
-           "\n"                         &  -- 51
-           " Back to main menu\n"       &  -- 52
 
-           " DIP SW2\n"                 &  -- 53
-           " SW2 Settings\n"            &  -- 54
-           "\n"                         &  -- 55
-           " SW2-1 Coin A\n"            &  -- 56
-           " SW2-2 Coin A\n"            &  -- 57
-           " SW2-3 Coin B\n"            &  -- 58
-           " SW2-4 Coin B\n"            &  -- 59
-           " SW2-5 Unused\n"            &  -- 60
-           " SW2-6 Flip Screen\n"       &  -- 61
-           " SW2-7 Continue\n"          &  -- 62
-           " SW2-8 Continue\n"          &  -- 63
-           "\n"                         &  -- 64
-           " Back to main menu\n"       &  -- 65
+           " DIP SW1\n"                 &  -- 43
+           " SW1 Settings\n"            &  -- 44
+           "\n"                         &  -- 45
+           " SW1-1 Lives\n"             &  -- 46
+           " SW1-2 Lives\n"             &  -- 47
+           " SW1-3 Bonus Life\n"        &  -- 48
+           " SW1-4 Bonus Life\n"        &  -- 49
+           " SW1-5 Demo Sounds\n"       &  -- 50
+           " SW1-6 Cabinet\n"           &  -- 51
+           " SW1-7 Difficulty\n"        &  -- 52
+           " SW1-8 Difficulty\n"        &  -- 53
+           "\n"                         &  -- 54
+           " Back to main menu\n"       &  -- 55
 
-           "\n"                         &  -- 66
-           " Close Menu\n";                -- 67
+           " DIP SW2\n"                 &  -- 56
+           " SW2 Settings\n"            &  -- 57
+           "\n"                         &  -- 58
+           " SW2-1 Coin A\n"            &  -- 59
+           " SW2-2 Coin A\n"            &  -- 60
+           " SW2-3 Coin B\n"            &  -- 61
+           " SW2-4 Coin B\n"            &  -- 62
+           " SW2-5 Unused\n"            &  -- 63
+           " SW2-6 Flip Screen\n"       &  -- 64
+           " SW2-7 Continue\n"          &  -- 65
+           " SW2-8 Continue\n"          &  -- 66
+           "\n"                         &  -- 67
+           " Back to main menu\n"       &  -- 68
+
+           "\n"                         &  -- 69
+           " Close Menu\n";                -- 70
                 
 
 --------------------------------------------------------------------------------------------------------------------
@@ -426,6 +430,7 @@ constant OPTM_G_CRT         : integer := 3;
 constant OPTM_G_Audio       : integer := 4;
 constant OPTM_G_SECOND_FIRE : integer := 5;
 constant OPTM_G_POTPOL      : integer := 6;   -- P1 polarity
+constant OPTM_G_INPUT       : integer := 23;  -- joystick OR keyboard for player 1
 
 -- Terra Force DSW1
 constant OPTM_G_SW1_0       : integer := 7;
@@ -470,8 +475,8 @@ constant OPTM_GROUPS : OPTM_GTYPE := (
                                OPTM_G_HEADLINE,                                     --  6 HDMI Settings
                                OPTM_G_LINE,                                         --  7
 
-                               OPTM_G_HDMI + OPTM_G_STDSEL,                         --  8 720p 50 Hz 16:9
-                               OPTM_G_HDMI,                                         --  9 720p 60 Hz 16:9
+                               OPTM_G_HDMI,                                         --  8 720p 50 Hz 16:9
+                               OPTM_G_HDMI + OPTM_G_STDSEL,                         --  9 720p 60 Hz 16:9
                                OPTM_G_HDMI,                                         -- 10 576p 50 Hz 4:3
                                OPTM_G_HDMI,                                         -- 11 576p 50 Hz 5:4
                                OPTM_G_HDMI,                                         -- 12 640x480 60 Hz
@@ -510,52 +515,57 @@ constant OPTM_GROUPS : OPTM_GTYPE := (
                                OPTM_G_TEXT + OPTM_G_HEADLINE,                       -- 33 Control Settings
                                OPTM_G_LINE,                                         -- 34
 
+                               -- Player 1 input: joystick OR keyboard
+                               OPTM_G_INPUT + OPTM_G_STDSEL,                        -- 35 Input: Joystick
+                               OPTM_G_INPUT,                                        -- 36 Input: Keyboard
+                               OPTM_G_LINE,                                         -- 37
+
                                -- Second fire
-                               OPTM_G_SECOND_FIRE + OPTM_G_STDSEL,                  -- 35 POTX
-                               OPTM_G_SECOND_FIRE,                                  -- 36 POTY
+                               OPTM_G_SECOND_FIRE + OPTM_G_STDSEL,                  -- 38 POTX
+                               OPTM_G_SECOND_FIRE,                                  -- 39 POTY
 
                                -- Player 1 POT polarity
-                               OPTM_G_POTPOL + OPTM_G_STDSEL,                       -- 37 High
-                               OPTM_G_POTPOL,                                       -- 38 Low
+                               OPTM_G_POTPOL + OPTM_G_STDSEL,                       -- 40 High
+                               OPTM_G_POTPOL,                                       -- 41 Low
 
-                               OPTM_G_LINE,                                         -- 39
-
-                               -- DIP SW1 submenu
-                               OPTM_G_SUBMENU,                                      -- 40 DIP SW1
-                               OPTM_G_HEADLINE,                                     -- 41 SW1 Settings
                                OPTM_G_LINE,                                         -- 42
 
-                               OPTM_G_SW1_0 + OPTM_G_SINGLESEL,                     -- 43 SW1-1
-                               OPTM_G_SW1_1 + OPTM_G_SINGLESEL,                     -- 44 SW1-2
-                               OPTM_G_SW1_2 + OPTM_G_SINGLESEL,                     -- 45 SW1-3
-                               OPTM_G_SW1_3 + OPTM_G_SINGLESEL,                     -- 46 SW1-4
-                               OPTM_G_SW1_4 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 47 SW1-5 Demo Sounds On
-                               OPTM_G_SW1_5 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 48 SW1-6 Cabinet Upright
-                               OPTM_G_SW1_6 + OPTM_G_SINGLESEL,                     -- 49 SW1-7
-                               OPTM_G_SW1_7 + OPTM_G_SINGLESEL,                     -- 50 SW1-8
+                               -- DIP SW1 submenu
+                               OPTM_G_SUBMENU,                                      -- 43 DIP SW1
+                               OPTM_G_HEADLINE,                                     -- 44 SW1 Settings
+                               OPTM_G_LINE,                                         -- 45
 
-                               OPTM_G_LINE,                                         -- 51
-                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 52 Back to main menu
+                               OPTM_G_SW1_0 + OPTM_G_SINGLESEL,                     -- 46 SW1-1
+                               OPTM_G_SW1_1 + OPTM_G_SINGLESEL,                     -- 47 SW1-2
+                               OPTM_G_SW1_2 + OPTM_G_SINGLESEL,                     -- 48 SW1-3
+                               OPTM_G_SW1_3 + OPTM_G_SINGLESEL,                     -- 49 SW1-4
+                               OPTM_G_SW1_4 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 50 SW1-5 Demo Sounds On
+                               OPTM_G_SW1_5 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 51 SW1-6 Cabinet Upright
+                               OPTM_G_SW1_6 + OPTM_G_SINGLESEL,                     -- 52 SW1-7
+                               OPTM_G_SW1_7 + OPTM_G_SINGLESEL,                     -- 53 SW1-8
+
+                               OPTM_G_LINE,                                         -- 54
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 55 Back to main menu
 
                                -- DIP SW2 submenu
-                               OPTM_G_SUBMENU,                                      -- 53 DIP SW2
-                               OPTM_G_HEADLINE,                                     -- 54 SW2 Settings
-                               OPTM_G_LINE,                                         -- 55
+                               OPTM_G_SUBMENU,                                      -- 56 DIP SW2
+                               OPTM_G_HEADLINE,                                     -- 57 SW2 Settings
+                               OPTM_G_LINE,                                         -- 58
 
-                               OPTM_G_SW2_0 + OPTM_G_SINGLESEL,                     -- 56 SW2-1
-                               OPTM_G_SW2_1 + OPTM_G_SINGLESEL,                     -- 57 SW2-2
-                               OPTM_G_SW2_2 + OPTM_G_SINGLESEL,                     -- 58 SW2-3
-                               OPTM_G_SW2_3 + OPTM_G_SINGLESEL,                     -- 59 SW2-4
-                               OPTM_G_SW2_4 + OPTM_G_SINGLESEL,                     -- 60 SW2-5
-                               OPTM_G_SW2_5 + OPTM_G_SINGLESEL,                     -- 61 SW2-6
-                               OPTM_G_SW2_6 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 62 SW2-7 Continue
-                               OPTM_G_SW2_7 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 63 SW2-8 Continue
+                               OPTM_G_SW2_0 + OPTM_G_SINGLESEL,                     -- 59 SW2-1
+                               OPTM_G_SW2_1 + OPTM_G_SINGLESEL,                     -- 60 SW2-2
+                               OPTM_G_SW2_2 + OPTM_G_SINGLESEL,                     -- 61 SW2-3
+                               OPTM_G_SW2_3 + OPTM_G_SINGLESEL,                     -- 62 SW2-4
+                               OPTM_G_SW2_4 + OPTM_G_SINGLESEL,                     -- 63 SW2-5
+                               OPTM_G_SW2_5 + OPTM_G_SINGLESEL,                     -- 64 SW2-6
+                               OPTM_G_SW2_6 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 65 SW2-7 Continue
+                               OPTM_G_SW2_7 + OPTM_G_SINGLESEL + OPTM_G_STDSEL,     -- 66 SW2-8 Continue
 
-                               OPTM_G_LINE,                                         -- 64
-                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 65 Back to main menu
+                               OPTM_G_LINE,                                         -- 67
+                               OPTM_G_CLOSE + OPTM_G_SUBMENU,                       -- 68 Back to main menu
 
-                               OPTM_G_LINE,                                         -- 66
-                               OPTM_G_CLOSE                                         -- 67 Close Menu
+                               OPTM_G_LINE,                                         -- 69
+                               OPTM_G_CLOSE                                         -- 70 Close Menu
 );
 
 

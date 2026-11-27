@@ -225,6 +225,9 @@ signal pot1_val         : std_logic_vector(7 downto 0);
 signal pot2_val         : std_logic_vector(7 downto 0);
 signal potxy_sw         : std_logic;
 signal pot_pol_sw       : std_logic;
+signal kb_mode          : std_logic;
+signal joy0_kb          : std_logic_vector(15 downto 0);
+signal joy0_joy         : std_logic_vector(15 downto 0);
 signal fire2_p1_n       : std_logic := '1';
 signal fire2_p2_n       : std_logic := '1';
 
@@ -270,7 +273,7 @@ begin
    --   [8] start [9] coin
    ---------------------------------------------------------------------------
 
-   potxy_sw   <= osm_control_i(C_MENU_SECOND_FIRE);   -- 0 = POTX, 1 = POTY
+   potxy_sw   <= osm_control_i(C_MENU_SECOND_FIRE);   -- POTY item selected = '1' = POTY
    pot_pol_sw <= osm_control_i(C_MENU_POTPOL);        -- 1 = active low, 0 = active high
 
    second_button_proc : process(all)
@@ -294,16 +297,33 @@ begin
       end if;
    end process second_button_proc;
 
-   joy0 <= (
-      0      => not (joy_1_right_n_i and keyboard_n(m65_horz_crsr)),
-      1      => not (joy_1_left_n_i  and keyboard_n(m65_left_crsr)),
-      2      => not (joy_1_down_n_i  and keyboard_n(m65_vert_crsr)),
-      3      => not (joy_1_up_n_i    and keyboard_n(m65_up_crsr)),
-      4      => not (joy_1_fire_n_i  and keyboard_n(m65_z)),
-      5      => not (fire2_p1_n      and keyboard_n(m65_x)),
+   -- Player 1 uses EITHER the joystick in port 1 OR the keyboard, chosen in the OSD.
+   -- Coin, start, service, test and pause keys always work.
+   kb_mode <= osm_control_i(C_MENU_INPUT_KEYB);
+
+   joy0_kb <= (
+      0      => not keyboard_n(m65_horz_crsr),
+      1      => not keyboard_n(m65_left_crsr),
+      2      => not keyboard_n(m65_vert_crsr),
+      3      => not keyboard_n(m65_up_crsr),
+      4      => not keyboard_n(m65_z),             -- Beam Cannon
+      5      => not keyboard_n(m65_x),             -- Hyper Missile
       8      => not keyboard_n(m65_1),
       9      => not keyboard_n(m65_5),
       others => '0');
+
+   joy0_joy <= (
+      0      => not joy_1_right_n_i,
+      1      => not joy_1_left_n_i,
+      2      => not joy_1_down_n_i,
+      3      => not joy_1_up_n_i,
+      4      => not joy_1_fire_n_i,                -- Beam Cannon
+      5      => not fire2_p1_n,                    -- Hyper Missile (POTX/POTY)
+      8      => not keyboard_n(m65_1),
+      9      => not keyboard_n(m65_5),
+      others => '0');
+
+   joy0 <= joy0_kb when kb_mode = '1' else joy0_joy;
 
    joy1 <= (
       0      => not joy_2_right_n_i,

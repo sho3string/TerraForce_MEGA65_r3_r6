@@ -38,28 +38,29 @@ constant C_MENU_VGA_15KHZCS   : natural := 25;
 constant C_MENU_IMPROVE_AUDIO : natural := 31;
 
 -- Terra Force controls
-constant C_MENU_SECOND_FIRE   : natural := 35;
-constant C_MENU_POTPOL        : natural := 37;  -- P1 polarity
+constant C_MENU_INPUT_KEYB    : natural := 36;  -- '1' = player 1 on keyboard, '0' = player 1 on joystick
+constant C_MENU_SECOND_FIRE   : natural := 39;  -- the POTY item: '1' = POTY, '0' = POTX
+constant C_MENU_POTPOL        : natural := 40;  -- P1 polarity
 
 -- Terra Force DSW1 (MRA bits 0-7)
-constant C_MENU_SW1_0         : natural := 43;
-constant C_MENU_SW1_1         : natural := 44;
-constant C_MENU_SW1_2         : natural := 45;
-constant C_MENU_SW1_3         : natural := 46;
-constant C_MENU_SW1_4         : natural := 47;
-constant C_MENU_SW1_5         : natural := 48;
-constant C_MENU_SW1_6         : natural := 49;
-constant C_MENU_SW1_7         : natural := 50;
+constant C_MENU_SW1_0         : natural := 46;
+constant C_MENU_SW1_1         : natural := 47;
+constant C_MENU_SW1_2         : natural := 48;
+constant C_MENU_SW1_3         : natural := 49;
+constant C_MENU_SW1_4         : natural := 50;
+constant C_MENU_SW1_5         : natural := 51;
+constant C_MENU_SW1_6         : natural := 52;
+constant C_MENU_SW1_7         : natural := 53;
 
 -- Terra Force DSW2 (MRA bits 8-15)
-constant C_MENU_SW2_0         : natural := 56;
-constant C_MENU_SW2_1         : natural := 57;
-constant C_MENU_SW2_2         : natural := 58;
-constant C_MENU_SW2_3         : natural := 59;
-constant C_MENU_SW2_4         : natural := 60;
-constant C_MENU_SW2_5         : natural := 61;
-constant C_MENU_SW2_6         : natural := 62;
-constant C_MENU_SW2_7         : natural := 63;
+constant C_MENU_SW2_0         : natural := 59;
+constant C_MENU_SW2_1         : natural := 60;
+constant C_MENU_SW2_2         : natural := 61;
+constant C_MENU_SW2_3         : natural := 62;
+constant C_MENU_SW2_4         : natural := 63;
+constant C_MENU_SW2_5         : natural := 64;
+constant C_MENU_SW2_6         : natural := 65;
+constant C_MENU_SW2_7         : natural := 66;
 
 
 ----------------------------------------------------------------------------------------------------------
