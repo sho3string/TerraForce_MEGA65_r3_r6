@@ -1,42 +1,56 @@
-YOUR PROJECT NAME for MEGA65 aka GITHUB REPO SHORT NAME
-=======================================================
+Terra Force for MEGA65
+======================
 
-done in YEAR by YOUR NAME
+Special thanks to sy2002 and MJoergen for the MiSTer2MEGA65 framework:
 
-YOUR WEBSITE
-YOUR GITHUB SITE
+  * sy2002          github.com/sy2002   www.sy2002.de
+  * MJoergen        github.com/MJoergen
 
-REPO SHORT NAME is licensed under the terms of GNU/GPL v3, for more information please read the file LICENSE
-Parts of REPO SHORT NAME are licensed under other Free-software licenses as described in the source code
+Special thanks to Erin Olafson for the MiSTer Arcade-ArmedF core, which this
+port is based on, and to the MAME team for the Nichibutsu 68000 (armedf)
+driver, which was used as the reference for the ROM layout and the supported
+ROM sets.
 
-GITHUB REPO SHORT NAME:
------------------------
+Terra Force for MEGA65 is licensed under the terms of GNU/GPL v3, for more
+information please read the file LICENSE.
+Parts of Terra Force for MEGA65 are licensed under other Free-software
+licenses as described in the source code.
 
-  GITHUB REPO SHORT NAME is a port of MISTER'S REPO SHORT NAME
-      done by the MiSTer Development Team
-      Original GitHub Repository: https://github.com/MiSTer-devel/MISTER-REPO-LINK
+
+TerraForce_MEGA65_r3_r6
+=======================
+
+  TerraForce_MEGA65_r3_r6 is a port of MiSTer's Arcade-ArmedF core
+  (Nichibutsu 68000 / Terra Force hardware)
+      done by Erin Olafson
+      Original GitHub Repository: https://github.com/MiSTer-devel/Arcade-ArmedF_MiSTer
       Significant contributors:
-      * NAME THE MAIN
-      * CONTRIBUTORS
-      * ON MiSTer's SIDE
+      * Erin Olafson    FPGA implementation of the Terra Force hardware,
+                        including the NB1414M4 protection chip
+      * TheJesusfish    maintenance and quality-of-life features
+      * atrac17 and djhardrich
+                        donated the Terra Force PCBs the core was verified against
 
-  MISTER'S REPO SHORT NAME is a port of MiST's MiST NAME/OTHER SOURCE IN CASE MiSTer ported it from MIST/OTHER SOURCE
-      done by the MiST Development Team
-      Original GitHub Repository: https://github.com/mist-devel/MIST-REPO-LINK OR OTHER SOURCE
-      Significant contributors:
-      * NAME THE MAIN
-      * CONTRIBUTORS
-      * ON MiST's SIDE (OR OTHER SOURCE)
+  The MiSTer core is licensed under GNU/GPL v2 or later. The game logic in
+  CORE/vhdl/rtl/terraf_core.sv is generated from its top-level file
+  (Arcade-ArmedFMD.sv) by tools/make_terraf_core.py and keeps its copyright
+  notice and license.
 
-  LIST SOME MORE SIGNIFICANT / MAIN AUTHERS OF SUBMODULES
-  HAVE A LOOK AT THIS EXAMPLE HOW TO: https://github.com/sy2002/gbc4mega65/blob/master/AUTHORS
+  The MiSTer core uses these modules, which are also used in this port:
 
-Other than that and my own work, REPO SHORT NAME uses:
-------------------------------------------------------
+  * fx68k: Motorola 68000 CPU, done by Jorge Cwik (GNU/GPL v3)
+    https://github.com/ijor/fx68k
 
-DO NOT FORGET TO CREDIT EVERYTHING YOU USE FROM OTHER PEOPLE HERE
-THE FOLLOWING LIST NEEDS ALWAYS TO BE PART OF YOUR LIST:
-  
+  * T80: Zilog Z80 CPU, done by Daniel Wallner, with later work by MikeJ,
+    TobiFlex, Sean Riddle, Sorgelig and the MiSTer Development Team
+    https://github.com/MiSTer-devel/T80
+
+  * jtopl: Yamaha YM3812 (OPL2) sound, done by Jose Tejada (Jotego) (GNU/GPL v3)
+    https://github.com/jotego/jtopl
+
+Other than that and my own work, TerraForce_MEGA65_r3_r6 uses:
+--------------------------------------------------------------
+
   * MiSTer2MEGA65 by The MiSTer2MEGA65 Development Team
     https://github.com/sy2002/MiSTer2MEGA65
 
@@ -69,3 +83,16 @@ THE FOLLOWING LIST NEEDS ALWAYS TO BE PART OF YOUR LIST:
 
   * PSF font to C include file converter psftools-1.1.1 by John Elliott
     https://www.seasip.info/Unix/PSF/
+
+--------------------------------------------------------------
+
+The T80 core has its own copyright and redistribution terms:
+
+  Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)
+  All rights reserved
+
+Its license requires that redistributions of the source code keep this
+copyright notice, and that redistributions in synthesized form (such as the
+.cor and .bit files of this core) reproduce it in their documentation. The
+original notices in the T80 source files must be kept, and its license must be
+followed when distributing source or synthesized builds.
