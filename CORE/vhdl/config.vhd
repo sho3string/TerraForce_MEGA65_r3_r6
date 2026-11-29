@@ -476,11 +476,11 @@ constant OPTM_GROUPS : OPTM_GTYPE := (
                                OPTM_G_LINE,                                         --  7
 
                                OPTM_G_HDMI,                                         --  8 720p 50 Hz 16:9
-                               OPTM_G_HDMI + OPTM_G_STDSEL,                         --  9 720p 60 Hz 16:9
+                               OPTM_G_HDMI,                                         --  9 720p 60 Hz 16:9
                                OPTM_G_HDMI,                                         -- 10 576p 50 Hz 4:3
                                OPTM_G_HDMI,                                         -- 11 576p 50 Hz 5:4
                                OPTM_G_HDMI,                                         -- 12 640x480 60 Hz
-                               OPTM_G_HDMI,                                         -- 13 720x480 59.94 Hz
+                               OPTM_G_HDMI + OPTM_G_STDSEL,                         -- 13 720x480 59.94 Hz
                                OPTM_G_HDMI,                                         -- 14 800x600 60 Hz
 
                                OPTM_G_LINE,                                         -- 15
